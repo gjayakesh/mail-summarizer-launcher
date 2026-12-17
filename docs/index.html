@@ -96,9 +96,11 @@
     </div>
 
     <div class="field">
-      <label for="time">Delivery time <span id="tz-label" style="font-weight:400;color:var(--muted)"></span></label>
+      <label for="time">Morning delivery <span id="tz-label" style="font-weight:400;color:var(--muted)"></span></label>
       <input type="time" id="time" required>
-      <p class="hint">It arrives within about 20 minutes after this time (GitHub's scheduler can run late).</p>
+      <label for="time2" style="margin-top:14px;display:block">Evening delivery</label>
+      <input type="time" id="time2" required>
+      <p class="hint">Each summary reads only unread mail that has not been read out before. It arrives within about 20 minutes after these times (GitHub's scheduler can run late).</p>
     </div>
 
     <div class="field">
@@ -168,13 +170,20 @@ function say(msg, isError) {
   s.classList.toggle("error", !!isError);
 }
 
+function timesOf(c) {
+  const t = Array.isArray(c.times) ? c.times : (c.time ? [c.time] : []);
+  return [...t].sort();
+}
+
 function render() {
-  $("cur-time").textContent = cfg.time || "--:--";
+  const times = timesOf(cfg);
+  $("cur-time").textContent = times.join(" · ") || "--:--";
   const pill = $("cur-pill");
   pill.textContent = cfg.enabled ? "On" : "Paused";
   pill.classList.toggle("off", !cfg.enabled);
   $("tz-label").textContent = cfg.timezone === "Asia/Kolkata" ? "(IST)" : `(${cfg.timezone})`;
-  $("time").value = cfg.time;
+  $("time").value = times[0] || "";
+  $("time2").value = times[1] || "";
   $("voice").value = cfg.voice;
   $("enabled").checked = !!cfg.enabled;
   $("send_text").checked = cfg.send_text !== false;
@@ -197,7 +206,7 @@ async function loadConfig() {
     cfg = data;
     render();
   } catch (e) {
-    cfg = { enabled: true, time: "08:00", timezone: "Asia/Kolkata", voice: "en-IN-NeerjaNeural", send_text: true };
+    cfg = { enabled: true, times: ["06:00", "18:00"], timezone: "Asia/Kolkata", voice: "en-IN-NeerjaNeural", send_text: true };
     render();
     $("cur-time").textContent = "--:--";
     $("cur-pill").textContent = "not connected";
@@ -213,17 +222,21 @@ function persistConnection() {
 
 $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const time = $("time").value;
-  if (!/^\d{2}:\d{2}$/.test(time)) { say("Pick a delivery time first.", true); $("time").focus(); return; }
+  const t1 = $("time").value, t2 = $("time2").value;
+  if (!/^\d{2}:\d{2}$/.test(t1)) { say("Pick a morning time first.", true); $("time").focus(); return; }
+  if (!/^\d{2}:\d{2}$/.test(t2)) { say("Pick an evening time first.", true); $("time2").focus(); return; }
+  if (t1 === t2) { say("Morning and evening times must differ.", true); $("time2").focus(); return; }
+  const times = [t1, t2].sort();
   if (!$("token").value.trim()) { $("conn").open = true; say("Add your GitHub access token under Connection to save.", true); $("token").focus(); return; }
   persistConnection();
   const btn = $("save"); btn.disabled = true; say("Saving…");
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       const { sha, data } = await fetchFile();
-      const next = { ...data, time, voice: $("voice").value, enabled: $("enabled").checked, send_text: $("send_text").checked };
+      const { time: _legacy, ...rest } = data;
+      const next = { ...rest, times, voice: $("voice").value, enabled: $("enabled").checked, send_text: $("send_text").checked };
       const body = JSON.stringify({
-        message: `Set delivery time to ${time}`,
+        message: `Set delivery times to ${times.join(", ")}`,
         content: btoa(JSON.stringify(next, null, 2) + "\n"),
         sha,
       });
@@ -234,7 +247,7 @@ $("form").addEventListener("submit", async (ev) => {
       if (r.status === 403 || r.status === 404) throw new Error("The token can't write to this repository. It needs Contents: read and write.");
       if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
       cfg = next; render();
-      say(next.enabled ? `Saved. Your summary will arrive daily after ${time}.` : "Saved. Daily summaries are paused.");
+      say(next.enabled ? `Saved. Your summary will arrive daily after ${times.join(" and ")}.` : "Saved. Daily summaries are paused.");
       return;
     }
   } catch (e) { say(e.message, true); }
