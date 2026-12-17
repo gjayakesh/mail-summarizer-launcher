@@ -102,8 +102,8 @@ main { max-width: 640px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; } li { m
 
 <h2>What is stored</h2>
 <ul>
-<li>Your Google email address (confirmed by Google when you sign in), your Telegram phone number and your Telegram chat id.</li>
-<li>A Google "refresh token", encrypted (AES-256-GCM). It lets the service ask Google for a one-hour read-only key twice a day. It is never shown to anyone and is not sent to GitHub.</li>
+<li>Your Gmail address and Telegram phone number and chat id.</li>
+<li>Your Gmail app password, encrypted (AES-256-GCM). It is decrypted only while the twice-daily job logs in to your mailbox.</li>
 <li>For every mail already read out to you: a salted, one-way tag of its Gmail message id, so it is never repeated. These tags cannot be turned back into anything readable.</li>
 <li>The time of your last delivery.</li>
 </ul>
@@ -111,7 +111,7 @@ main { max-width: 640px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; } li { m
 
 <h2>What happens to your mail</h2>
 <ul>
-<li>Twice a day the job uses that one-hour key with Google's read-only Gmail API (permission "Read your email") to fetch your <em>unread</em> inbox mail from the last 14 days. Nothing is marked as read, sent, moved or deleted.</li>
+<li>Twice a day the job logs in over IMAP (read-only mode, mail is not marked as read) and fetches your <em>unread</em> inbox mail from the last 14 days.</li>
 <li>The text is sent to an AI summarizer (Groq, or Google Gemini as a backup) to write the summary, and the summary text is sent to Microsoft's speech service to create the voice note.</li>
 <li>The voice note and a text copy are sent to you through Telegram.</li>
 </ul>
@@ -119,14 +119,13 @@ main { max-width: 640px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; } li { m
 <h2>Where it runs</h2>
 <p>GitHub (the scheduled job; its logs show only counts, never content), Cloudflare (sign-up service and database), Telegram, Groq / Google, and Microsoft's speech service. Each has its own privacy policy.</p>
 
-<h2>Google access</h2>
-<p>You grant access on Google's own sign-in screen, and it is limited to reading mail. Google shows a warning that the app is unverified, because Google's verification for mail-reading apps is a paid security audit that a free hobby service cannot afford; that is also why only the first 90 people can join. You can remove access at any time at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</p>
-<p>This service's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Mail content is used only to produce your summary and is not used for advertising, not sold, not read by people, and not used to train AI models by this service.</p>
+<h2>Your app password</h2>
+<p>A Google app password cannot be limited to read-only, so in principle it allows full access to the mailbox. This service only reads unread mail, but you are trusting it with that access. Create the app password just for this service and revoke it any time at <a href="https://myaccount.google.com/apppasswords" rel="noopener">myaccount.google.com/apppasswords</a>.</p>
 
 <h2>Stopping and deleting</h2>
 <ul>
-<li>Send <code>/stop</code> to the Telegram bot: your address, phone number, token and history are deleted immediately, and the service's access is revoked with Google.</li>
-<li>If Google ever reports that access was removed (for example you revoked it in your Google account), the stored token is deleted automatically and you are notified.</li>
+<li>Send <code>/stop</code> to the Telegram bot: your address, encrypted password, phone number and history are deleted immediately.</li>
+<li>If Gmail ever rejects the stored login (for example you revoked the app password), the stored password is deleted automatically and you are notified.</li>
 <li>Unfinished sign-ups are deleted after an hour.</li>
 </ul>
 
