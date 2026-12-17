@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "time": "08:00",
+  "timezone": "Asia/Kolkata",
+  "voice": "en-IN-NeerjaNeural",
+  "send_text": true
+}
