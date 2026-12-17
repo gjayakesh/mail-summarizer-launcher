@@ -107,7 +107,7 @@
   <p class="lede">A voice note on Telegram at <strong>6:00 am</strong> and <strong>6:00 pm</strong> IST with a summary of your unread mail. Each mail is read out once and never repeated.</p>
 
   <ol class="steps-nav" id="nav" aria-label="Progress">
-    <li id="n1" aria-current="step">1. Google</li>
+    <li id="n1" aria-current="step">1. Mail &amp; number</li>
     <li id="n2">2. Telegram</li>
     <li id="n3">3. Code</li>
   </ol>
@@ -119,6 +119,12 @@
       </div>
       <div class="notice warn">
         Google will show <strong>“Google hasn’t verified this app”</strong>. Verification is an expensive security audit that a free hobby service can't afford. If you are comfortable, choose <strong>Advanced</strong>, then <strong>Go to Mail Summarizer (unsafe)</strong>, and keep <strong>“Read your email”</strong> ticked. Only the first 90 people can join.
+      </div>
+
+      <div class="field">
+        <label for="email">Your Gmail address</label>
+        <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="name@gmail.com" required>
+        <p class="hint">The inbox to summarise. Google confirms in the next step that it is really yours.</p>
       </div>
 
       <div class="field">
@@ -183,7 +189,7 @@ function show(step) {
     li.classList.toggle("done", i + 1 < step || step === 4);
     if (i + 1 === Math.min(step, 3) && step < 4) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
   });
-  const target = {1: "phone", 3: "otp"}[step];
+  const target = {1: "email", 3: "otp"}[step];
   if (target) $(target).focus();
 }
 async function call(path, opts) {
@@ -198,6 +204,7 @@ async function call(path, opts) {
 // to this page with #session=... (or #error=...). Validate first, then let it go.
 $("f1").addEventListener("submit", (ev) => {
   const phone = $("phone").value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value.trim())) { ev.preventDefault(); say("st1", "Enter your Gmail address.", true); $("email").focus(); return; }
   if (phone.replace(/\D/g, "").length < 10) { ev.preventDefault(); say("st1", "Enter your Telegram phone number with country code.", true); $("phone").focus(); return; }
   if (!$("consent").checked) { ev.preventDefault(); say("st1", "Please tick the consent box to continue.", true); $("consent").focus(); return; }
   $("go1").disabled = true; say("st1", "Opening Google…");
