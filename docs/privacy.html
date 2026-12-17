@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — mail voice summary</title><style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #fffdf8;
+    --ink: #1f2a2c;
+    --muted: #5c6a6d;
+    --line: #ddd6c8;
+    --accent: #0f6e56;
+    --accent-ink: #ffffff;
+    --accent-soft: #e1f5ee;
+    --danger: #a32d2d;
+    --danger-soft: #fcebeb;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151b1c; --card: #1d2527; --ink: #eef2f1; --muted: #9fb0b2;
+      --line: #324043; --accent: #5dcaa5; --accent-ink: #04342c;
+      --accent-soft: #123a31; --danger: #f09595; --danger-soft: #3b1f1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px 48px;
+  }
+  main { width: 100%; max-width: 460px; }
+  h1 { font-size: 1.35rem; font-weight: 600; margin: 8px 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .now {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
+  }
+  .now .big { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .pill {
+    font-size: .8rem; padding: 2px 10px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 500;
+  }
+  .pill.off { background: var(--line); color: var(--muted); }
+  label, .label { display: block; font-weight: 500; margin: 0 0 6px; }
+  .field { margin-bottom: 18px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  input[type=time], input[type=text], input[type=password], select {
+    width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type=time] { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; font-weight: 400; margin: 0; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  button {
+    min-height: 44px; padding: 0 20px; font: inherit; font-weight: 500; border-radius: 8px;
+    border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; font-weight: 500; min-height: 32px; }
+  details .field { margin-top: 14px; }
+  .status {
+    margin-top: 16px; padding: 10px 12px; border-radius: 8px; font-size: .92rem;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .status.error { background: var(--danger-soft); color: var(--danger); }
+  .status:empty { display: none; }
+  ol.steps { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: .88rem; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } }
+
+  .steps-nav { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; counter-reset: s; }
+  .steps-nav li { flex: 1; font-size: .8rem; color: var(--muted); border-top: 3px solid var(--line); padding-top: 6px; }
+  .steps-nav li[aria-current="step"] { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+  .steps-nav li.done { color: var(--accent); border-color: var(--accent); }
+  .notice { background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; font-size: .9rem; margin: 0 0 18px; }
+  .notice.warn { background: var(--danger-soft); color: var(--ink); }
+  .notice strong { font-weight: 600; }
+  a { color: var(--accent); }
+  input[type=email], input[type=tel], input[type=text].code {
+    width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input.code { font-size: 1.6rem; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+  .btn-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
+    border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 500; text-decoration: none; }
+  .btn-link:hover { filter: brightness(1.08); }
+  [hidden] { display: none !important; }
+  .foot { color: var(--muted); font-size: .85rem; margin-top: 18px; }
+
+main { max-width: 640px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; } li { margin-bottom: 4px; }</style></head>
+<body><main>
+<h1>How your data is handled</h1>
+<p class="lede">This is a small free service run by an individual. Here is exactly what it does with your information.</p>
+
+<h2>What is stored</h2>
+<ul>
+<li>Your Gmail address and Telegram phone number and chat id.</li>
+<li>Your Gmail app password, encrypted (AES-256-GCM). It is decrypted only while the twice-daily job logs in to your mailbox.</li>
+<li>For every mail already read out to you: a salted, one-way tag of its Gmail message id, so it is never repeated. These tags cannot be turned back into anything readable.</li>
+<li>The time of your last delivery.</li>
+</ul>
+<p><strong>Not stored:</strong> the text of your emails, the summaries, or the audio. They exist only in memory on a temporary GitHub Actions machine during the run.</p>
+
+<h2>What happens to your mail</h2>
+<ul>
+<li>Twice a day the job logs in over IMAP (read-only mode, mail is not marked as read) and fetches your <em>unread</em> inbox mail from the last 14 days.</li>
+<li>The text is sent to an AI summarizer (Groq, or Google Gemini as a backup) to write the summary, and the summary text is sent to Microsoft's speech service to create the voice note.</li>
+<li>The voice note and a text copy are sent to you through Telegram.</li>
+</ul>
+
+<h2>Where it runs</h2>
+<p>GitHub (the scheduled job; its logs show only counts, never content), Cloudflare (sign-up service and database), Telegram, Groq / Google, and Microsoft's speech service. Each has its own privacy policy.</p>
+
+<h2>Your app password</h2>
+<p>A Google app password cannot be limited to read-only, so in principle it allows full access to the mailbox. This service only reads unread mail, but you are trusting it with that access. Create the app password just for this service and revoke it any time at <a href="https://myaccount.google.com/apppasswords" rel="noopener">myaccount.google.com/apppasswords</a>.</p>
+
+<h2>Stopping and deleting</h2>
+<ul>
+<li>Send <code>/stop</code> to the Telegram bot: your address, encrypted password, phone number and history are deleted immediately.</li>
+<li>If Gmail ever rejects the stored login (for example you revoked the app password), the stored password is deleted automatically and you are notified.</li>
+<li>Unfinished sign-ups are deleted after an hour.</li>
+</ul>
+
+<h2>Limits</h2>
+<p>It is a free hobby service with no guarantee of availability. The number of users is capped. Questions or problems: open an issue at <a href="https://github.com/gjayakesh/mail-summarizer-launcher/issues" rel="noopener">github.com/gjayakesh/mail-summarizer-launcher/issues</a>.</p>
+<p class="foot"><a href="./">Back to sign-up</a></p>
+</main></body></html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail voice summary — delivery time</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #fffdf8;
+    --ink: #1f2a2c;
+    --muted: #5c6a6d;
+    --line: #ddd6c8;
+    --accent: #0f6e56;
+    --accent-ink: #ffffff;
+    --accent-soft: #e1f5ee;
+    --danger: #a32d2d;
+    --danger-soft: #fcebeb;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151b1c; --card: #1d2527; --ink: #eef2f1; --muted: #9fb0b2;
+      --line: #324043; --accent: #5dcaa5; --accent-ink: #04342c;
+      --accent-soft: #123a31; --danger: #f09595; --danger-soft: #3b1f1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px 48px;
+  }
+  main { width: 100%; max-width: 460px; }
+  h1 { font-size: 1.35rem; font-weight: 600; margin: 8px 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .now {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
+  }
+  .now .big { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .pill {
+    font-size: .8rem; padding: 2px 10px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 500;
+  }
+  .pill.off { background: var(--line); color: var(--muted); }
+  label, .label { display: block; font-weight: 500; margin: 0 0 6px; }
+  .field { margin-bottom: 18px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  input[type=time], input[type=text], input[type=password], select {
+    width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type=time] { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; font-weight: 400; margin: 0; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  button {
+    min-height: 44px; padding: 0 20px; font: inherit; font-weight: 500; border-radius: 8px;
+    border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; font-weight: 500; min-height: 32px; }
+  details .field { margin-top: 14px; }
+  .status {
+    margin-top: 16px; padding: 10px 12px; border-radius: 8px; font-size: .92rem;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .status.error { background: var(--danger-soft); color: var(--danger); }
+  .status:empty { display: none; }
+  ol.steps { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: .88rem; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mail voice summary</h1>
+  <p class="lede">Choose when your daily voice briefing arrives on Telegram.</p>
+
+  <form class="card" id="form" novalidate>
+    <div class="now" aria-live="polite">
+      <div>
+        <div class="label" style="margin:0;color:var(--muted);font-weight:400">Currently</div>
+        <div class="big" id="cur-time">--:--</div>
+      </div>
+      <span class="pill" id="cur-pill">loading</span>
+    </div>
+
+    <div class="field">
+      <label for="time">Morning delivery <span id="tz-label" style="font-weight:400;color:var(--muted)"></span></label>
+      <input type="time" id="time" required>
+      <label for="time2" style="margin-top:14px;display:block">Evening delivery</label>
+      <input type="time" id="time2" required>
+      <p class="hint">Each summary reads only unread mail that has not been read out before. It arrives within about 20 minutes after these times (GitHub's scheduler can run late).</p>
+    </div>
+
+    <div class="field">
+      <label for="voice">Voice</label>
+      <select id="voice">
+        <option value="en-IN-NeerjaNeural">Neerja, female (India)</option>
+        <option value="en-IN-PrabhatNeural">Prabhat, male (India)</option>
+      </select>
+    </div>
+
+    <div class="field" style="margin-bottom:8px">
+      <label class="check"><input type="checkbox" id="enabled"> Send the daily summary</label>
+      <label class="check"><input type="checkbox" id="send_text"> Also send the text version</label>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="save">Save changes</button>
+      <button type="button" id="now-btn">Send one now</button>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <details id="conn">
+      <summary>Connection</summary>
+      <div class="field">
+        <label for="repo">Repository</label>
+        <input type="text" id="repo" placeholder="your-username/mail-summarizer" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="token">GitHub access token</label>
+        <input type="password" id="token" autocomplete="off" spellcheck="false">
+        <p class="hint">Stored only in this browser. Create a fine-grained token limited to this one repository:</p>
+        <ol class="steps">
+          <li>GitHub → Settings → Developer settings → Fine-grained tokens</li>
+          <li>Repository access: only this repository</li>
+          <li>Permissions: <code>Contents</code> read and write, <code>Actions</code> read and write</li>
+        </ol>
+      </div>
+    </details>
+  </form>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FILE = "config.json";
+let cfg = null;
+
+(function init() {
+  const host = location.hostname, seg = location.pathname.split("/").filter(Boolean)[0];
+  const guess = host.endsWith(".github.io") && seg ? `${host.split(".")[0]}/${seg}` : "";
+  $("repo").value = localStorage.getItem("mvs_repo") || guess;
+  $("token").value = localStorage.getItem("mvs_token") || "";
+  if (!$("repo").value || !$("token").value) $("conn").open = true;
+  loadConfig();
+})();
+
+function headers(write) {
+  const h = { Accept: "application/vnd.github+json" };
+  const t = $("token").value.trim();
+  if (t) h.Authorization = `Bearer ${t}`;
+  return h;
+}
+
+function say(msg, isError) {
+  const s = $("status");
+  s.textContent = msg;
+  s.classList.toggle("error", !!isError);
+}
+
+function timesOf(c) {
+  const t = Array.isArray(c.times) ? c.times : (c.time ? [c.time] : []);
+  return [...t].sort();
+}
+
+function render() {
+  const times = timesOf(cfg);
+  $("cur-time").textContent = times.join(" · ") || "--:--";
+  const pill = $("cur-pill");
+  pill.textContent = cfg.enabled ? "On" : "Paused";
+  pill.classList.toggle("off", !cfg.enabled);
+  $("tz-label").textContent = cfg.timezone === "Asia/Kolkata" ? "(IST)" : `(${cfg.timezone})`;
+  $("time").value = times[0] || "";
+  $("time2").value = times[1] || "";
+  $("voice").value = cfg.voice;
+  $("enabled").checked = !!cfg.enabled;
+  $("send_text").checked = cfg.send_text !== false;
+}
+
+async function fetchFile() {
+  const repo = $("repo").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Enter the repository as owner/name under Connection.");
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/${FILE}`, { headers: headers() });
+  if (r.status === 404) throw new Error("Repository or config.json not found. Check the name, and the token if the repo is private.");
+  if (r.status === 401) throw new Error("GitHub rejected the token. Create a new one.");
+  if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0)))) };
+}
+
+async function loadConfig() {
+  try {
+    const { data } = await fetchFile();
+    cfg = data;
+    render();
+  } catch (e) {
+    cfg = { enabled: true, times: ["06:00", "18:00"], timezone: "Asia/Kolkata", voice: "en-IN-NeerjaNeural", send_text: true };
+    render();
+    $("cur-time").textContent = "--:--";
+    $("cur-pill").textContent = "not connected";
+    $("cur-pill").classList.add("off");
+    say(e.message, true);
+  }
+}
+
+function persistConnection() {
+  localStorage.setItem("mvs_repo", $("repo").value.trim());
+  localStorage.setItem("mvs_token", $("token").value.trim());
+}
+
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const t1 = $("time").value, t2 = $("time2").value;
+  if (!/^\d{2}:\d{2}$/.test(t1)) { say("Pick a morning time first.", true); $("time").focus(); return; }
+  if (!/^\d{2}:\d{2}$/.test(t2)) { say("Pick an evening time first.", true); $("time2").focus(); return; }
+  if (t1 === t2) { say("Morning and evening times must differ.", true); $("time2").focus(); return; }
+  const times = [t1, t2].sort();
+  if (!$("token").value.trim()) { $("conn").open = true; say("Add your GitHub access token under Connection to save.", true); $("token").focus(); return; }
+  persistConnection();
+  const btn = $("save"); btn.disabled = true; say("Saving…");
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { sha, data } = await fetchFile();
+      const { time: _legacy, ...rest } = data;
+      const next = { ...rest, times, voice: $("voice").value, enabled: $("enabled").checked, send_text: $("send_text").checked };
+      const body = JSON.stringify({
+        message: `Set delivery times to ${times.join(", ")}`,
+        content: btoa(JSON.stringify(next, null, 2) + "\n"),
+        sha,
+      });
+      const r = await fetch(`https://api.github.com/repos/${$("repo").value.trim()}/contents/${FILE}`, {
+        method: "PUT", headers: { ...headers(), "Content-Type": "application/json" }, body,
+      });
+      if (r.status === 409 && attempt === 0) continue;
+      if (r.status === 403 || r.status === 404) throw new Error("The token can't write to this repository. It needs Contents: read and write.");
+      if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
+      cfg = next; render();
+      say(next.enabled ? `Saved. Your summary will arrive daily after ${times.join(" and ")}.` : "Saved. Daily summaries are paused.");
+      return;
+    }
+  } catch (e) { say(e.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$("now-btn").addEventListener("click", async () => {
+  if (!$("token").value.trim()) { $("conn").open = true; say("Add your GitHub access token under Connection first.", true); return; }
+  persistConnection();
+  const btn = $("now-btn"); btn.disabled = true; say("Asking GitHub to run it…");
+  try {
+    const repo = $("repo").value.trim();
+    const info = await fetch(`https://api.github.com/repos/${repo}`, { headers: headers() });
+    if (!info.ok) throw new Error(`GitHub error ${info.status} reading the repository.`);
+    const { default_branch } = await info.json();
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/daily-summary.yml/dispatches`, {
+      method: "POST", headers: { ...headers(), "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: default_branch, inputs: { force: "true" } }),
+    });
+    if (r.status === 403 || r.status === 404) throw new Error("The token needs Actions: read and write to trigger a run.");
+    if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
+    say("Started. The voice note should reach Telegram in a minute or two.");
+  } catch (e) { say(e.message, true); }
+  finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

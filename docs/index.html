@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mail voice summary — delivery time</title>
+<title>Voice summary of your unread Gmail, on Telegram</title>
+<meta name="description" content="Get a spoken summary of your unread Gmail on Telegram every day at 6 am and 6 pm IST.">
 <style>
   :root {
     --bg: #f4f1ea;
@@ -79,198 +80,175 @@
   ol.steps { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: .88rem; }
   code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; }
   @media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } }
+
+  .steps-nav { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; counter-reset: s; }
+  .steps-nav li { flex: 1; font-size: .8rem; color: var(--muted); border-top: 3px solid var(--line); padding-top: 6px; }
+  .steps-nav li[aria-current="step"] { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+  .steps-nav li.done { color: var(--accent); border-color: var(--accent); }
+  .notice { background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; font-size: .9rem; margin: 0 0 18px; }
+  .notice.warn { background: var(--danger-soft); color: var(--ink); }
+  .notice strong { font-weight: 600; }
+  a { color: var(--accent); }
+  input[type=email], input[type=tel], input[type=text].code {
+    width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input.code { font-size: 1.6rem; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+  .btn-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
+    border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 500; text-decoration: none; }
+  .btn-link:hover { filter: brightness(1.08); }
+  [hidden] { display: none !important; }
+  .foot { color: var(--muted); font-size: .85rem; margin-top: 18px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Mail voice summary</h1>
-  <p class="lede">Choose when your daily voice briefing arrives on Telegram.</p>
+  <h1>Your unread Gmail, read out to you</h1>
+  <p class="lede">A voice note on Telegram at <strong>6:00 am</strong> and <strong>6:00 pm</strong> IST with a summary of your unread mail. Each mail is read out once and never repeated.</p>
 
-  <form class="card" id="form" novalidate>
-    <div class="now" aria-live="polite">
-      <div>
-        <div class="label" style="margin:0;color:var(--muted);font-weight:400">Currently</div>
-        <div class="big" id="cur-time">--:--</div>
+  <ol class="steps-nav" id="nav" aria-label="Progress">
+    <li id="n1" aria-current="step">1. Your details</li>
+    <li id="n2">2. Telegram</li>
+    <li id="n3">3. Code</li>
+  </ol>
+
+  <section class="card" id="s1">
+    <form id="f1" novalidate>
+      <div class="notice warn">
+        <strong>Read this first.</strong> This service logs in to your Gmail with a Google <em>app password</em>. Google cannot limit an app password to read-only, so it technically allows full access to that mailbox. I only read unread mail and never send, delete or mark anything. Create the app password just for this, and you can revoke it any time. <a href="privacy.html">How your data is handled</a>.
       </div>
-      <span class="pill" id="cur-pill">loading</span>
-    </div>
 
-    <div class="field">
-      <label for="time">Morning delivery <span id="tz-label" style="font-weight:400;color:var(--muted)"></span></label>
-      <input type="time" id="time" required>
-      <label for="time2" style="margin-top:14px;display:block">Evening delivery</label>
-      <input type="time" id="time2" required>
-      <p class="hint">Each summary reads only unread mail that has not been read out before. It arrives within about 20 minutes after these times (GitHub's scheduler can run late).</p>
-    </div>
-
-    <div class="field">
-      <label for="voice">Voice</label>
-      <select id="voice">
-        <option value="en-IN-NeerjaNeural">Neerja, female (India)</option>
-        <option value="en-IN-PrabhatNeural">Prabhat, male (India)</option>
-      </select>
-    </div>
-
-    <div class="field" style="margin-bottom:8px">
-      <label class="check"><input type="checkbox" id="enabled"> Send the daily summary</label>
-      <label class="check"><input type="checkbox" id="send_text"> Also send the text version</label>
-    </div>
-
-    <div class="actions">
-      <button type="submit" class="primary" id="save">Save changes</button>
-      <button type="button" id="now-btn">Send one now</button>
-    </div>
-
-    <div class="status" id="status" role="status" aria-live="polite"></div>
-
-    <details id="conn">
-      <summary>Connection</summary>
       <div class="field">
-        <label for="repo">Repository</label>
-        <input type="text" id="repo" placeholder="your-username/mail-summarizer" autocomplete="off" spellcheck="false">
+        <label for="email">Gmail address</label>
+        <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="name@gmail.com" required>
       </div>
+
       <div class="field">
-        <label for="token">GitHub access token</label>
-        <input type="password" id="token" autocomplete="off" spellcheck="false">
-        <p class="hint">Stored only in this browser. Create a fine-grained token limited to this one repository:</p>
-        <ol class="steps">
-          <li>GitHub → Settings → Developer settings → Fine-grained tokens</li>
-          <li>Repository access: only this repository</li>
-          <li>Permissions: <code>Contents</code> read and write, <code>Actions</code> read and write</li>
-        </ol>
+        <label for="pw">Gmail app password</label>
+        <input type="password" id="pw" name="app_password" autocomplete="off" spellcheck="false" placeholder="16 letters, like abcd efgh ijkl mnop" required>
+        <details>
+          <summary>How do I get an app password?</summary>
+          <ol class="steps">
+            <li>Turn on 2-Step Verification for your Google account (myaccount.google.com/security).</li>
+            <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.</li>
+            <li>Name it "Mail summary" and click Create.</li>
+            <li>Copy the 16 letters Google shows and paste them here.</li>
+          </ol>
+          <p class="hint">Not available with Google Advanced Protection or security-key-only 2-Step Verification.</p>
+        </details>
       </div>
-    </details>
-  </form>
+
+      <div class="field">
+        <label for="phone">Your Telegram phone number</label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" required>
+        <p class="hint">With country code. In step 2 Telegram confirms that it is really your number.</p>
+      </div>
+
+      <label class="check"><input type="checkbox" id="consent">
+        <span>I agree that my unread mail text is read by this service and processed by an AI summarizer and a text-to-speech service. I understand how to stop at any time.</span></label>
+
+      <div class="actions"><button type="submit" class="primary" id="go1">Continue</button></div>
+      <div class="status" id="st1" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="card" id="s2" hidden>
+    <h2 style="margin:0 0 8px;font-size:1.1rem">Confirm on Telegram</h2>
+    <ol class="steps" style="font-size:.95rem;color:var(--ink)">
+      <li>Tap the button below to open the bot, then press <strong>Start</strong>.</li>
+      <li>Tap <strong>Share my phone number</strong>.</li>
+      <li>Come back here. This page moves on by itself.</li>
+    </ol>
+    <div class="actions" style="margin-top:16px"><a class="btn-link" id="tglink" href="#" target="_blank" rel="noopener">Open Telegram</a></div>
+    <div class="status" id="st2" role="status" aria-live="polite">Waiting for you in Telegram…</div>
+  </section>
+
+  <section class="card" id="s3" hidden>
+    <form id="f3" novalidate>
+      <div class="field">
+        <label for="otp">6-digit code from Telegram</label>
+        <input type="text" class="code" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required>
+        <p class="hint">The bot just sent it to you. It expires in 10 minutes.</p>
+      </div>
+      <div class="actions"><button type="submit" class="primary" id="go3">Verify</button></div>
+      <div class="status" id="st3" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="card" id="s4" hidden>
+    <h2 style="margin:0 0 8px;font-size:1.1rem">You're in</h2>
+    <p style="margin:0 0 10px">Your first voice summary arrives at the next 6:00 am or 6:00 pm IST (it can run up to about 20 minutes late). If nothing new is unread, the bot stays quiet.</p>
+    <p class="hint" style="margin:0">Send <code>/status</code> or <code>/stop</code> to the bot any time. <code>/stop</code> deletes everything stored about you.</p>
+  </section>
+
+  <p class="foot">Run by an individual as a free service, with no guarantees. <a href="privacy.html">Privacy</a></p>
 </main>
 
 <script>
+const API = "https://mail-signup.mail-summarizer-signup.workers.dev";
 const $ = (id) => document.getElementById(id);
-const FILE = "config.json";
-let cfg = null;
+let session = null, poll = null;
 
-(function init() {
-  const host = location.hostname, seg = location.pathname.split("/").filter(Boolean)[0];
-  const guess = host.endsWith(".github.io") && seg ? `${host.split(".")[0]}/${seg}` : "";
-  $("repo").value = localStorage.getItem("mvs_repo") || guess;
-  $("token").value = localStorage.getItem("mvs_token") || "";
-  if (!$("repo").value || !$("token").value) $("conn").open = true;
-  loadConfig();
-})();
-
-function headers(write) {
-  const h = { Accept: "application/vnd.github+json" };
-  const t = $("token").value.trim();
-  if (t) h.Authorization = `Bearer ${t}`;
-  return h;
+function say(id, msg, isError) {
+  const s = $(id); s.textContent = msg || ""; s.classList.toggle("error", !!isError);
+}
+function show(step) {
+  ["s1", "s2", "s3", "s4"].forEach((id, i) => $(id).hidden = (i + 1) !== step);
+  ["n1", "n2", "n3"].forEach((id, i) => {
+    const li = $(id);
+    li.classList.toggle("done", i + 1 < step || step === 4);
+    if (i + 1 === Math.min(step, 3) && step < 4) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+  const target = {1: "email", 3: "otp"}[step];
+  if (target) $(target).focus();
+}
+async function call(path, opts) {
+  let r;
+  try { r = await fetch(API + path, opts); } catch (e) { throw new Error("Could not reach the service. Check your connection and try again."); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  return data;
 }
 
-function say(msg, isError) {
-  const s = $("status");
-  s.textContent = msg;
-  s.classList.toggle("error", !!isError);
-}
-
-function timesOf(c) {
-  const t = Array.isArray(c.times) ? c.times : (c.time ? [c.time] : []);
-  return [...t].sort();
-}
-
-function render() {
-  const times = timesOf(cfg);
-  $("cur-time").textContent = times.join(" · ") || "--:--";
-  const pill = $("cur-pill");
-  pill.textContent = cfg.enabled ? "On" : "Paused";
-  pill.classList.toggle("off", !cfg.enabled);
-  $("tz-label").textContent = cfg.timezone === "Asia/Kolkata" ? "(IST)" : `(${cfg.timezone})`;
-  $("time").value = times[0] || "";
-  $("time2").value = times[1] || "";
-  $("voice").value = cfg.voice;
-  $("enabled").checked = !!cfg.enabled;
-  $("send_text").checked = cfg.send_text !== false;
-}
-
-async function fetchFile() {
-  const repo = $("repo").value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Enter the repository as owner/name under Connection.");
-  const r = await fetch(`https://api.github.com/repos/${repo}/contents/${FILE}`, { headers: headers() });
-  if (r.status === 404) throw new Error("Repository or config.json not found. Check the name, and the token if the repo is private.");
-  if (r.status === 401) throw new Error("GitHub rejected the token. Create a new one.");
-  if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
-  const j = await r.json();
-  return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0)))) };
-}
-
-async function loadConfig() {
-  try {
-    const { data } = await fetchFile();
-    cfg = data;
-    render();
-  } catch (e) {
-    cfg = { enabled: true, times: ["06:00", "18:00"], timezone: "Asia/Kolkata", voice: "en-IN-NeerjaNeural", send_text: true };
-    render();
-    $("cur-time").textContent = "--:--";
-    $("cur-pill").textContent = "not connected";
-    $("cur-pill").classList.add("off");
-    say(e.message, true);
-  }
-}
-
-function persistConnection() {
-  localStorage.setItem("mvs_repo", $("repo").value.trim());
-  localStorage.setItem("mvs_token", $("token").value.trim());
-}
-
-$("form").addEventListener("submit", async (ev) => {
+$("f1").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const t1 = $("time").value, t2 = $("time2").value;
-  if (!/^\d{2}:\d{2}$/.test(t1)) { say("Pick a morning time first.", true); $("time").focus(); return; }
-  if (!/^\d{2}:\d{2}$/.test(t2)) { say("Pick an evening time first.", true); $("time2").focus(); return; }
-  if (t1 === t2) { say("Morning and evening times must differ.", true); $("time2").focus(); return; }
-  const times = [t1, t2].sort();
-  if (!$("token").value.trim()) { $("conn").open = true; say("Add your GitHub access token under Connection to save.", true); $("token").focus(); return; }
-  persistConnection();
-  const btn = $("save"); btn.disabled = true; say("Saving…");
+  const email = $("email").value.trim(), pw = $("pw").value.trim(), phone = $("phone").value.trim();
+  if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(email)) { say("st1", "Enter a Gmail address (name@gmail.com).", true); $("email").focus(); return; }
+  if (pw.replace(/\s+/g, "").length !== 16) { say("st1", "The app password is 16 letters. Copy it exactly as Google shows it.", true); $("pw").focus(); return; }
+  if (phone.replace(/\D/g, "").length < 10) { say("st1", "Enter your Telegram phone number with country code.", true); $("phone").focus(); return; }
+  if (!$("consent").checked) { say("st1", "Please tick the consent box to continue.", true); $("consent").focus(); return; }
+  const btn = $("go1"); btn.disabled = true; say("st1", "Checking your Gmail login…");
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const { sha, data } = await fetchFile();
-      const { time: _legacy, ...rest } = data;
-      const next = { ...rest, times, voice: $("voice").value, enabled: $("enabled").checked, send_text: $("send_text").checked };
-      const body = JSON.stringify({
-        message: `Set delivery times to ${times.join(", ")}`,
-        content: btoa(JSON.stringify(next, null, 2) + "\n"),
-        sha,
-      });
-      const r = await fetch(`https://api.github.com/repos/${$("repo").value.trim()}/contents/${FILE}`, {
-        method: "PUT", headers: { ...headers(), "Content-Type": "application/json" }, body,
-      });
-      if (r.status === 409 && attempt === 0) continue;
-      if (r.status === 403 || r.status === 404) throw new Error("The token can't write to this repository. It needs Contents: read and write.");
-      if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
-      cfg = next; render();
-      say(next.enabled ? `Saved. Your summary will arrive daily after ${times.join(" and ")}.` : "Saved. Daily summaries are paused.");
-      return;
-    }
-  } catch (e) { say(e.message, true); }
+    const d = await call("/api/signup", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, app_password: pw, phone, consent: true }) });
+    session = d.session; $("pw").value = "";
+    $("tglink").href = d.link; show(2); say("st1", "");
+    startPolling();
+  } catch (e) { say("st1", e.message, true); }
   finally { btn.disabled = false; }
 });
 
-$("now-btn").addEventListener("click", async () => {
-  if (!$("token").value.trim()) { $("conn").open = true; say("Add your GitHub access token under Connection first.", true); return; }
-  persistConnection();
-  const btn = $("now-btn"); btn.disabled = true; say("Asking GitHub to run it…");
+function startPolling() {
+  clearInterval(poll);
+  poll = setInterval(async () => {
+    try {
+      const d = await call("/api/status?session=" + encodeURIComponent(session));
+      if (d.stage === "phone") say("st2", "Telegram is open. Now tap “Share my phone number” in the chat.");
+      if (d.stage === "otp") { clearInterval(poll); show(3); }
+      if (d.stage === "none") { clearInterval(poll); show(1); say("st1", "That sign-up expired or was cancelled. Please start again.", true); }
+    } catch (e) { /* keep trying quietly */ }
+  }, 2500);
+}
+
+$("f3").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const otp = $("otp").value.replace(/\D/g, "");
+  if (otp.length !== 6) { say("st3", "Enter the 6-digit code.", true); $("otp").focus(); return; }
+  const btn = $("go3"); btn.disabled = true; say("st3", "Checking…");
   try {
-    const repo = $("repo").value.trim();
-    const info = await fetch(`https://api.github.com/repos/${repo}`, { headers: headers() });
-    if (!info.ok) throw new Error(`GitHub error ${info.status} reading the repository.`);
-    const { default_branch } = await info.json();
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/daily-summary.yml/dispatches`, {
-      method: "POST", headers: { ...headers(), "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: default_branch, inputs: { force: "true" } }),
-    });
-    if (r.status === 403 || r.status === 404) throw new Error("The token needs Actions: read and write to trigger a run.");
-    if (!r.ok) throw new Error(`GitHub error ${r.status}.`);
-    say("Started. The voice note should reach Telegram in a minute or two.");
-  } catch (e) { say(e.message, true); }
+    await call("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, otp }) });
+    show(4);
+  } catch (e) { say("st3", e.message, true); $("otp").select(); }
   finally { btn.disabled = false; }
 });
 </script>

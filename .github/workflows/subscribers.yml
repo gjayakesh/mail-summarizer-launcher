@@ -1,0 +1,60 @@
+name: Voice summaries for subscribers
+
+# Runs at 06:00 and 18:00 IST (00:30 and 12:30 UTC) with two retries each.
+# The sign-up service decides who is still due, so extra runs are harmless.
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+    - cron: "0 1 * * *"
+    - cron: "0 2 * * *"
+    - cron: "30 12 * * *"
+    - cron: "0 13 * * *"
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subscriber-summaries
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out launcher (config)
+        uses: actions/checkout@v4
+
+      - name: Check out application code (private)
+        uses: actions/checkout@v4
+        with:
+          repository: gjayakesh/mail-summarizer
+          ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
+          path: app
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: app
+        run: pip install -r requirements.txt
+
+      - name: Deliver summaries
+        working-directory: app
+        run: |
+          cp ../config.json config.json
+          python -m src.multi
+        env:
+          SIGNUP_API_URL: https://mail-signup.mail-summarizer-signup.workers.dev
+          SIGNUP_INTERNAL_KEY: ${{ secrets.SIGNUP_INTERNAL_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SEEN_SALT: ${{ secrets.SEEN_SALT }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          SUMMARY_PROVIDER: ${{ vars.SUMMARY_PROVIDER }}
