@@ -107,35 +107,18 @@
   <p class="lede">A voice note on Telegram at <strong>6:00 am</strong> and <strong>6:00 pm</strong> IST with a summary of your unread mail. Each mail is read out once and never repeated.</p>
 
   <ol class="steps-nav" id="nav" aria-label="Progress">
-    <li id="n1" aria-current="step">1. Your details</li>
+    <li id="n1" aria-current="step">1. Google</li>
     <li id="n2">2. Telegram</li>
     <li id="n3">3. Code</li>
   </ol>
 
   <section class="card" id="s1">
-    <form id="f1" novalidate>
+    <form id="f1" method="post" action="https://mail-signup.mail-summarizer-signup.workers.dev/auth/start" novalidate>
+      <div class="notice">
+        <strong>How sign-in works.</strong> You sign in with Google and allow <em>read-only</em> access to your mail. I can't send, delete or change anything. You can remove my access at any time at myaccount.google.com/permissions, or by sending /stop to the bot. <a href="privacy.html">How your data is handled</a>.
+      </div>
       <div class="notice warn">
-        <strong>Read this first.</strong> This service logs in to your Gmail with a Google <em>app password</em>. Google cannot limit an app password to read-only, so it technically allows full access to that mailbox. I only read unread mail and never send, delete or mark anything. Create the app password just for this, and you can revoke it any time. <a href="privacy.html">How your data is handled</a>.
-      </div>
-
-      <div class="field">
-        <label for="email">Gmail address</label>
-        <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="name@gmail.com" required>
-      </div>
-
-      <div class="field">
-        <label for="pw">Gmail app password</label>
-        <input type="password" id="pw" name="app_password" autocomplete="off" spellcheck="false" placeholder="16 letters, like abcd efgh ijkl mnop" required>
-        <details>
-          <summary>How do I get an app password?</summary>
-          <ol class="steps">
-            <li>Turn on 2-Step Verification for your Google account (myaccount.google.com/security).</li>
-            <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.</li>
-            <li>Name it "Mail summary" and click Create.</li>
-            <li>Copy the 16 letters Google shows and paste them here.</li>
-          </ol>
-          <p class="hint">Not available with Google Advanced Protection or security-key-only 2-Step Verification.</p>
-        </details>
+        Google will show <strong>“Google hasn’t verified this app”</strong>. Verification is an expensive security audit that a free hobby service can't afford. If you are comfortable, choose <strong>Advanced</strong>, then <strong>Go to Mail Summarizer (unsafe)</strong>, and keep <strong>“Read your email”</strong> ticked. Only the first 90 people can join.
       </div>
 
       <div class="field">
@@ -144,16 +127,17 @@
         <p class="hint">With country code. In step 2 Telegram confirms that it is really your number.</p>
       </div>
 
-      <label class="check"><input type="checkbox" id="consent">
-        <span>I agree that my unread mail text is read by this service and processed by an AI summarizer and a text-to-speech service. I understand how to stop at any time.</span></label>
+      <label class="check"><input type="checkbox" id="consent" name="consent" value="yes">
+        <span>I agree that the text of my unread mail is read by this service and processed by an AI summarizer and a text-to-speech service, and that I can stop at any time.</span></label>
 
-      <div class="actions"><button type="submit" class="primary" id="go1">Continue</button></div>
+      <div class="actions"><button type="submit" class="primary" id="go1">Continue with Google</button></div>
       <div class="status" id="st1" role="status" aria-live="polite"></div>
     </form>
   </section>
 
   <section class="card" id="s2" hidden>
-    <h2 style="margin:0 0 8px;font-size:1.1rem">Confirm on Telegram</h2>
+    <h2 style="margin:0 0 4px;font-size:1.1rem">Confirm on Telegram</h2>
+    <p class="hint" id="who" style="margin:0 0 10px"></p>
     <ol class="steps" style="font-size:.95rem;color:var(--ink)">
       <li>Tap the button below to open the bot, then press <strong>Start</strong>.</li>
       <li>Tap <strong>Share my phone number</strong>.</li>
@@ -199,7 +183,7 @@ function show(step) {
     li.classList.toggle("done", i + 1 < step || step === 4);
     if (i + 1 === Math.min(step, 3) && step < 4) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
   });
-  const target = {1: "email", 3: "otp"}[step];
+  const target = {1: "phone", 3: "otp"}[step];
   if (target) $(target).focus();
 }
 async function call(path, opts) {
@@ -210,32 +194,41 @@ async function call(path, opts) {
   return data;
 }
 
-$("f1").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const email = $("email").value.trim(), pw = $("pw").value.trim(), phone = $("phone").value.trim();
-  if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(email)) { say("st1", "Enter a Gmail address (name@gmail.com).", true); $("email").focus(); return; }
-  if (pw.replace(/\s+/g, "").length !== 16) { say("st1", "The app password is 16 letters. Copy it exactly as Google shows it.", true); $("pw").focus(); return; }
-  if (phone.replace(/\D/g, "").length < 10) { say("st1", "Enter your Telegram phone number with country code.", true); $("phone").focus(); return; }
-  if (!$("consent").checked) { say("st1", "Please tick the consent box to continue.", true); $("consent").focus(); return; }
-  const btn = $("go1"); btn.disabled = true; say("st1", "Checking your Gmail login…");
-  try {
-    const d = await call("/api/signup", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, app_password: pw, phone, consent: true }) });
-    session = d.session; $("pw").value = "";
-    $("tglink").href = d.link; show(2); say("st1", "");
-    startPolling();
-  } catch (e) { say("st1", e.message, true); }
-  finally { btn.disabled = false; }
+// Step 1 is a normal form post: the browser leaves for Google, then comes back
+// to this page with #session=... (or #error=...). Validate first, then let it go.
+$("f1").addEventListener("submit", (ev) => {
+  const phone = $("phone").value.trim();
+  if (phone.replace(/\D/g, "").length < 10) { ev.preventDefault(); say("st1", "Enter your Telegram phone number with country code.", true); $("phone").focus(); return; }
+  if (!$("consent").checked) { ev.preventDefault(); say("st1", "Please tick the consent box to continue.", true); $("consent").focus(); return; }
+  $("go1").disabled = true; say("st1", "Opening Google…");
 });
+window.addEventListener("pageshow", () => { $("go1").disabled = false; });  // back button after Google
+
+function apply(d) {
+  if (d.email) $("who").textContent = "Signed in with Google as " + d.email + ".";
+  if (d.link) $("tglink").href = d.link;
+}
+
+async function resume() {
+  try {
+    const d = await call("/api/status?session=" + encodeURIComponent(session));
+    apply(d);
+    if (d.stage === "otp") show(3);
+    else if (d.stage === "active") { sessionStorage.removeItem("ms"); show(4); }
+    else if (d.stage === "none") { sessionStorage.removeItem("ms"); session = null; show(1); say("st1", "That sign-up expired. Please start again.", true); }
+    else { show(2); startPolling(); }
+  } catch (e) { show(1); say("st1", e.message, true); }
+}
 
 function startPolling() {
   clearInterval(poll);
   poll = setInterval(async () => {
     try {
       const d = await call("/api/status?session=" + encodeURIComponent(session));
+      apply(d);
       if (d.stage === "phone") say("st2", "Telegram is open. Now tap “Share my phone number” in the chat.");
       if (d.stage === "otp") { clearInterval(poll); show(3); }
-      if (d.stage === "none") { clearInterval(poll); show(1); say("st1", "That sign-up expired or was cancelled. Please start again.", true); }
+      if (d.stage === "none") { clearInterval(poll); sessionStorage.removeItem("ms"); show(1); say("st1", "That sign-up expired or was cancelled. Please start again.", true); }
     } catch (e) { /* keep trying quietly */ }
   }, 2500);
 }
@@ -247,10 +240,18 @@ $("f3").addEventListener("submit", async (ev) => {
   const btn = $("go3"); btn.disabled = true; say("st3", "Checking…");
   try {
     await call("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, otp }) });
-    show(4);
+    sessionStorage.removeItem("ms"); show(4);
   } catch (e) { say("st3", e.message, true); $("otp").select(); }
   finally { btn.disabled = false; }
 });
+
+// Back from Google (or a reload): pick up where the visitor left off.
+const hash = new URLSearchParams(location.hash.slice(1));
+session = hash.get("session") || sessionStorage.getItem("ms");
+if (hash.get("session")) sessionStorage.setItem("ms", session);
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+if (hash.get("error")) { session = null; sessionStorage.removeItem("ms"); say("st1", hash.get("error"), true); }
+else if (session) resume();
 </script>
 </body>
 </html>
