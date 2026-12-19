@@ -1,9 +1,0 @@
-{
-  "enabled": true,
-  "times": ["06:00", "18:00"],
-  "timezone": "Asia/Kolkata",
-  "voice": "en-IN-NeerjaNeural",
-  "send_text": true,
-  "skip_promotions": false,
-  "lookback_days": 14
-}

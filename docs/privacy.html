@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy - Mail Summarizer</title>
+<style>
+  :root { --bg:#f4f1ea; --ink:#1f2a2c; --muted:#5c6a6d; --accent:#0f6e56; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151b1c; --ink:#eef2f1; --muted:#9fb0b2; --accent:#5dcaa5; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 8px; } h2 { font-size:1.1rem; margin:28px 0 6px; }
+  a { color:var(--accent); } a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy policy</h1>
+<p class="muted">Mail Summarizer. Last updated 19 December 2026.</p>
+<h2>What is read</h2>
+<p>With your permission, the tool reads unread mail in your Gmail inbox using read-only access: sender, subject, date and message text.</p>
+<h2>Who receives it</h2>
+<ul>
+<li>Groq, or Google Gemini as a backup, receives mail text to write the summary. Google's free Gemini tier may use submitted text to improve its products.</li>
+<li>Microsoft's Edge speech service receives the summary text to turn it into audio.</li>
+<li>Telegram delivers the summary to your chat.</li>
+<li>GitHub runs the scheduled job.</li>
+</ul>
+<p>Your data is not sold or used for advertising.</p>
+<h2>What is stored</h2>
+<p>Mail content is not saved after a run. The tool keeps a Google access token, your Telegram chat id, delivery times, and scrambled tags of messages already read out, so none is repeated. These are held in a private GitHub repository and its secrets, which the owner and that repository's collaborators can access. Anyone holding the token can read your mail.</p>
+<h2>Stopping and deleting</h2>
+<p>Remove access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. To have your stored token, chat id and tags deleted, ask the person who invited you, or use the support email shown on Google's permission screen.</p>
+<p><a href="./">Back to home</a></p>
+</main>
+</body>
+</html>
